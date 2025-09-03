@@ -1,0 +1,325 @@
+<html>
+<head><meta charset="utf-8" />
+<style>
+    body {
+        font-family: Arial, sans-serif;
+    }
+    /* Add some basic styling for the chart containers */
+    .chart-container {
+        width: 95%;
+        margin: 40px auto; /* Center the charts */
+    }
+    /* Styling for the summary section */
+    .summary-section {
+        width: 90%;
+        margin: 40px auto;
+        padding: 20px;
+        color: #444444;
+        border-top: 2px solid #e0e0e0;
+    }
+    .summary-section h3 {
+        font-size: 22px;
+        margin-bottom: 20px;
+    }
+    .summary-section h4 {
+        font-size: 18px;
+        color: #1f77b4;
+        margin-top: 20px;
+        margin-bottom: 10px;
+    }
+    .summary-section ul {
+        list-style-type: none;
+        padding-left: 0;
+    }
+    .summary-section li {
+        margin-bottom: 10px;
+        padding-left: 20px;
+        position: relative;
+    }
+    .summary-section li::before {
+        content: "⚫"; /* Bullet point */
+        color: #1f77b4;
+        position: absolute;
+        left: 0;
+    }
+    .summary-section .sub-list {
+        padding-left: 25px;
+        margin-top: 5px;
+    }
+    .summary-section .sub-list li::before {
+        content: "-";
+        color: #444444;
+    }
+    /* Styling for Key Takeaways */
+    .key-takeaways-section {
+        width: 90%;
+        margin: 40px auto;
+        padding: 20px;
+        color: #003366; /* Dark blue text */
+        background-color: #EBF5FF; /* Light blue background */
+        border-radius: 8px;
+    }
+    .key-takeaways-section h3 {
+        font-size: 24px;
+        margin-bottom: 20px;
+        border-bottom: 2px solid #003366; /* Dark blue border */
+        padding-bottom: 10px;
+    }
+    .key-takeaways-section li::before {
+        color: #003366; /* Match the text color */
+    }
+</style>
+</head>
+<body>
+    <div>
+        <script type="text/javascript">window.PlotlyConfig = {MathJaxConfig: 'local'};</script>
+        <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+        
+        <!-- Main Summary Chart -->
+        <div id="plotly-div" class="chart-container" style="height:500px;"></div>
+
+        <!-- Detailed Online Chart -->
+        <div id="online-chart-div" class="chart-container" style="height:500px;"></div>
+        
+        <!-- Detailed Offline Chart -->
+        <div id="offline-chart-div" class="chart-container" style="height:500px;"></div>
+
+        <script type="text/javascript">
+            window.PLOTLYENV=window.PLOTLYENV || {};
+            window.PLOTLYENV.BASE_URL="https://plot.ly";
+
+            // --- Chart 1: Summary Stacked Chart ---
+            (function() {
+                const time_periods = ['Before Campaign', 'May', 'June', 'July'];
+                const summary_data = {
+                    'Online': [34005023, 36000304, 37170395, 38087850],
+                    'Offline': [3150000, 3107000, 3205000, 3155000]
+                };
+                
+                // Helper function to create tooltip data with comparison to 'Before Campaign'
+                const createHoverData = (dataArray) => {
+                    const base = dataArray[0];
+                    return dataArray.map(val => {
+                        const diff = val - base;
+                        return (diff >= 0 ? '+' : '') + diff.toLocaleString();
+                    });
+                };
+
+                const trace_offline = {
+                    x: time_periods,
+                    y: summary_data['Offline'],
+                    name: 'Offline',
+                    type: 'bar',
+                    width: 0.5,
+                    marker: { color: '#87b5ff' },
+                    text: summary_data['Offline'].map(val => val.toLocaleString()),
+                    textposition: 'inside',
+                    customdata: createHoverData(summary_data['Offline']),
+                    hovertemplate: '%{y:,}<br>(%{customdata})<extra></extra>',
+                };
+
+                const trace_online = {
+                    x: time_periods,
+                    y: summary_data['Online'],
+                    name: 'Online',
+                    type: 'bar',
+                    width: 0.5,
+                    marker: { color: '#2ca02c' },
+                    text: summary_data['Online'].map(val => val.toLocaleString()),
+                    textposition: 'inside',
+                    customdata: createHoverData(summary_data['Online']),
+                    hovertemplate: '%{y:,}<br>(%{customdata})<extra></extra>',
+                };
+                
+                const totals = summary_data['Online'].map((val, i) => val + summary_data['Offline'][i]);
+                const data = [trace_online, trace_offline];
+
+                const layout = {
+                    title: {
+                        text: '<b>สรุปจำนวนคนฟังวิทยุ ออนไลน์และออฟไลน์</b>',
+                        x: 0.5, y: 0.9, xanchor: 'center', yanchor: 'top',
+                        font: { size: 20, family: 'Arial, sans-serif' }
+                    },
+                    barmode: 'stack',
+                    xaxis: { title: '', tickfont: { size: 12 }, showgrid: false, zeroline: false },
+                    yaxis: { title: 'จำนวนผู้ฟัง', titlefont: { size: 14 }, tickfont: { size: 12 }, gridcolor: '#e0e0e0', zeroline: true },
+                    legend: { orientation: 'h', yanchor: 'bottom', y: -0.25, xanchor: 'center', x: 0.5 },
+                    paper_bgcolor: '#ffffff',
+                    plot_bgcolor: '#ffffff',
+                    font: { color: '#444444' },
+                    margin: { l: 80, r: 40, b: 80, t: 80 },
+                    annotations: totals.map((total, i) => ({
+                        x: time_periods[i], y: total, text: `<b>${total.toLocaleString()}</b>`,
+                        font: { color: '#444444', size: 14 }, showarrow: false, yshift: 10
+                    }))
+                };
+                Plotly.newPlot('plotly-div', data, layout, {responsive: true});
+            })();
+
+            // --- Chart 2: Online Details Grouped Bar Chart ---
+            (function() {
+                const stations = ['Cool 93', 'EFM94', 'Greenwave 106.5', 'Good Time 88.5', 'Eazy 102.5'];
+                const data = {
+                    'ก่อนเริ่มแคมเปญ': [14053391, 2859911, 9797063, 1071185, 6222473],
+                    'พ.ค. 68': [13809769, 2872576, 10842897, 1195477, 7279585],
+                    'มิ.ย. 68': [13402948, 2801123, 12081304, 1359437, 7525583],
+                    'ก.ค. 68': [13763797, 2898872, 12000703, 1420125, 8004353]
+                };
+                const colors = ['#1f77b4', '#ff7f0e', '#2ca02c', '#4169E1']; // Changed July's color to blue
+
+                const baseData = data['ก่อนเริ่มแคมเปญ'];
+                let traces = [];
+                Object.keys(data).forEach((period, index) => {
+                    const currentData = data[period];
+                    const diffs = currentData.map((val, i) => {
+                        const diff = val - baseData[i];
+                        return (diff >= 0 ? '+' : '') + diff.toLocaleString();
+                    });
+
+                    traces.push({
+                        x: stations,
+                        y: currentData,
+                        name: `${period} (Online)`,
+                        type: 'bar',
+                        marker: { color: colors[index] },
+                        customdata: diffs,
+                        hovertemplate: '%{y:,}<br>(%{customdata})<extra></extra>'
+                    });
+                });
+
+                const layout = {
+                    title: { text: '<b>รายละเอียดผู้ฟัง Online แต่ละสถานี</b>', font: { size: 20 } },
+                    barmode: 'group',
+                    xaxis: { title: 'สถานี' },
+                    yaxis: { title: 'จำนวนผู้ฟัง' },
+                    paper_bgcolor: '#ffffff',
+                    plot_bgcolor: '#ffffff',
+                    font: { color: '#444444' },
+                    yaxis: { gridcolor: '#e0e0e0' }
+                };
+                Plotly.newPlot('online-chart-div', traces, layout, {responsive: true});
+            })();
+
+            // --- Chart 3: Offline Details Grouped Bar Chart ---
+            (function() {
+                const stations = ['Cool 93', 'EFM94', 'Greenwave 106.5', 'Good Time 88.5', 'Eazy 102.5', 'ครอบครัวข่าว 106'];
+                const data = {
+                    'ก่อนเริ่มแคมเปญ': [1655000, 417000, 454000, 305000, 119000, 240000],
+                    'พ.ค. 68': [1612000, 396000, 475000, 294000, 111000, 219000],
+                    'มิ.ย. 68': [1655000, 428000, 471000, 311000, 114000, 226000],
+                    'ก.ค. 68': [1635000, 413000, 480000, 285000, 95000, 232000]
+                };
+                const colors = ['#1f77b4', '#ff7f0e', '#2ca02c', '#4169E1']; // Changed July's color to blue
+
+                const baseData = data['ก่อนเริ่มแคมเปญ'];
+                let traces = [];
+                Object.keys(data).forEach((period, index) => {
+                    const currentData = data[period];
+                    const diffs = currentData.map((val, i) => {
+                        const diff = val - baseData[i];
+                        return (diff >= 0 ? '+' : '') + diff.toLocaleString();
+                    });
+
+                    traces.push({
+                        x: stations,
+                        y: currentData,
+                        name: `${period} (Offline)`,
+                        type: 'bar',
+                        marker: { color: colors[index] },
+                        customdata: diffs,
+                        hovertemplate: '%{y:,}<br>(%{customdata})<extra></extra>'
+                    });
+                });
+
+                const layout = {
+                    title: { text: '<b>รายละเอียดผู้ฟัง Offline แต่ละสถานี</b>', font: { size: 20 } },
+                    barmode: 'group',
+                    xaxis: { title: 'สถานี' },
+                    yaxis: { title: 'จำนวนผู้ฟัง' },
+                    paper_bgcolor: '#ffffff',
+                    plot_bgcolor: '#ffffff',
+                    font: { color: '#444444' },
+                    yaxis: { gridcolor: '#e0e0e0' }
+                };
+                Plotly.newPlot('offline-chart-div', traces, layout, {responsive: true});
+            })();
+        </script>
+        
+        <!-- Summary Section Added Here -->
+        <div class="summary-section">
+            <h3>สรุปภาพรวมเปรียบเทียบฯ ก่อนแคมเปญกับเดือน พ.ค.</h3>
+            <h4>การฟัง Online</h4>
+            <ul>
+                <li>จำนวนผู้ฟังออนไลน์โดยรวม เพิ่มขึ้นเกือบ 2 ล้านคน (ประมาณ +5.9%)</li>
+                <li>สถานีที่เติบโตชัดเจน:
+                    <ul class="sub-list">
+                        <li>Greenwave 106.5 (+1 ล้านคน)</li>
+                        <li>Eazy 102.5 (+1 ล้านคน)</li>
+                        <li>Good Time และ EFM เพิ่มขึ้นเล็กน้อย</li>
+                    </ul>
+                </li>
+                <li>สถานีที่ลดลง:
+                    <ul class="sub-list">
+                        <li>Cool 93 ลดลงเล็กน้อย (ประมาณ 240,000 คน)</li>
+                    </ul>
+                </li>
+            </ul>
+            <h4>การฟัง Offline</h4>
+            <ul>
+                <li>จำนวนผู้ฟังออฟไลน์โดยรวม ลดลงประมาณ 43,000 คน (-1.3%)</li>
+                <li>แทบทุกสถานี Offline ลดลง ยกเว้น Greenwave ที่เพิ่มขึ้นเล็กน้อย</li>
+            </ul>
+
+            <hr style="margin: 40px 0; border: 1px solid #e0e0e0;">
+
+            <h3>สรุปภาพรวมเปรียบเทียบฯ ก่อนแคมเปญกับเดือน มิ.ย.</h3>
+            <h4>การฟัง Online</h4>
+            <ul>
+                <li>จำนวนผู้ฟังออนไลน์โดยรวม เพิ่มขึ้น 3.1 ล้านคน (ประมาณ +9.3%)</li>
+                <li>โดยเฉพาะ Greenwave และ Eazy เติบโตสูงที่สุด</li>
+            </ul>
+            <h4>การฟัง Offline</h4>
+            <ul>
+                <li>จำนวนผู้ฟังรวม เพิ่มขึ้นเล็กน้อย 55,000 คน (+1.7%)</li>
+                <li>สถานีที่ลดลงเช่น "ครอบครัวข่าว 106"</li>
+            </ul>
+
+            <hr style="margin: 40px 0; border: 1px solid #e0e0e0;">
+
+            <h3>สรุปภาพรวมเปรียบเทียบฯ ก่อนแคมเปญกับเดือน ก.ค.</h3>
+            <h4>การฟัง Online</h4>
+            <ul>
+                <li>จำนวนผู้ฟังออนไลน์โดยรวม เพิ่มขึ้นเกือบ 4 ล้านคน (ประมาณ +11%)</li>
+                <li>สถานีที่เพิ่มขึ้นชัดเจน:
+                    <ul class="sub-list">
+                        <li>Greenwave 106.5 (+2.2 ล้านคน) และ Eazy 102.5 (+1.78 ล้านคน)</li>
+                    </ul>
+                </li>
+                 <li>สถานีที่ลดลง:
+                    <ul class="sub-list">
+                        <li>Cool 93 ลดลงเล็กน้อย (ประมาณ 23,000 คน)</li>
+                    </ul>
+                </li>
+            </ul>
+            <h4>การฟัง Offline</h4>
+            <ul>
+                <li>ส่วนใหญ่ลดลงเล็กน้อย (Cool 93, EFM94, Good Time, Eazy, ครอบครัวข่าว)</li>
+                <li>ยกเว้น Greenwave ที่เพิ่มขึ้น (26,000 คน)</li>
+            </ul>
+        </div>
+        
+        <!-- Key Takeaways Section -->
+        <div class="key-takeaways-section">
+            <h3>Key Takeaways</h3>
+            <ul>
+                <li>ตลาด Online เติบโตอย่างก้าวกระโดด: ตลอดช่วงแคมเปญ 3 เดือน จำนวนผู้ฟังออนไลน์โดยรวมเพิ่มขึ้นเกือบ 4 ล้านคน (+11%) ซึ่งถือเป็นการเติบโตที่สำคัญและเป็นบวกอย่างยิ่ง</li>
+                <li>Greenwave และ Eazy คือดาวเด่นที่ขับเคลื่อนตลาด: การเติบโตเกือบทั้งหมดมาจาก 2 สถานีหลัก คือ Greenwave 106.5 (เพิ่มขึ้น +2.2 ล้านคน) และ Eazy 102.5 (เพิ่มขึ้น +1.78 ล้านคน) ซึ่งกลายเป็นผู้เล่นหลักที่ผลักดันให้ตลาดเติบโต</li>
+                <li>ผู้นำตลาด (Cool 93) เริ่มส่งสัญญาณชะลอตัว: แม้ Cool 93 จะยังเป็นสถานีที่มีผู้ฟังออนไลน์มากที่สุด แต่ก็เป็นสถานีเดียวที่มียอดผู้ฟังลดลงเล็กน้อยตลอดแคมเปญ ซึ่งเป็นการส่งสัญญาณว่าตำแหน่งผู้นำกำลังถูกท้าทายอย่างจริงจัง</li>
+                <li>ตลาด Offline มีความคงที่แต่ไม่เติบโต: จำนวนผู้ฟังออฟไลน์โดยรวมค่อนข้างนิ่งและไม่มีการเปลี่ยนแปลงที่สำคัญ โดยสถานีส่วนใหญ่มีแนวโน้มลดลงเล็กน้อย มีเพียง Greenwave ที่เติบโตขึ้นเล็กน้อยสวนทางกับตลาด</li>
+            </ul>
+        </div>
+
+    </div>
+</body>
+</html>
+
